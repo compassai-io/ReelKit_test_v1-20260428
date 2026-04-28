@@ -102,7 +102,7 @@ Return ONLY a raw JSON object matching this schema (no markdown):
 
       try {
         const msg = await anthropic.messages.create({
-          model: "claude-3-7-sonnet-latest",
+          model: "claude-sonnet-4-5",
           max_tokens: 4000,
           temperature: 0.7,
           messages: [{ role: "user", content: prompt + "\n\nRespond ONLY with the raw JSON object. Do not include markdown code blocks or any other text." }],
@@ -140,7 +140,7 @@ ${jsonString}
 You MUST return the exact same JSON schema structure as the input. Respond ONLY with the raw JSON object. Do not include markdown code blocks or any other text.`;
 
           const msg = await anthropic.messages.create({
-            model: "claude-3-7-sonnet-latest",
+            model: "claude-sonnet-4-5",
             max_tokens: 4000,
             temperature: 0.7,
             messages: [{ role: "user", content: claudePrompt }],
