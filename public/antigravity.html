@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity Particle Interaction</title>
+    <style>
+        /* CSS Reset and basic styling */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #02000f; /* Deep dark background */
+            overflow: hidden; /* Prevent scrolling */
+            font-family: sans-serif;
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* Overlay text just to give it a UI feel */
+        .overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.8);
+            text-align: center;
+            pointer-events: none; /* Let mouse events pass through to canvas */
+            z-index: 10;
+            mix-blend-mode: screen;
+        }
+
+        .overlay h1 {
+            font-size: 4rem;
+            letter-spacing: 0.5rem;
+            margin: 0;
+            font-weight: 900;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, #22d3ee, #fbbf24);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay">
+        <h1>Antigravity</h1>
+    </div>
+    <canvas id="particleCanvas"></canvas>
+
+    <script>
+        /**
+         * Antigravity Particle Interaction
+         * Uses HTML5 Canvas to render a fluid metallic particle field.
+         */
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let particles = [];
+        
+        // Mouse interaction state
+        const mouse = {
+            x: -1000,
+            y: -1000,
+            radius: 150, // The area of effect
+            hovering: false
+        };
+
+        // Color palette extracted from the image
+        const colors = [
+            'rgba(88, 28, 135, 0.8)',   // Deep Ultraviolet
+            'rgba(29, 78, 216, 0.8)',   // Vibrant Cobalt Blue
+            'rgba(34, 211, 238, 0.9)',  // Neon Cyan
+            'rgba(251, 191, 36, 0.8)',  // Warm Liquid Gold
+            'rgba(251, 207, 232, 0.8)'  // Soft Peach
+        ];
+
+        // Resize handler
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            initParticles();
+        }
+
+        window.addEventListener('resize', resize);
+
+        // Mouse events
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+            mouse.hovering = true;
+        });
+
+        window.addEventListener('mouseout', () => {
+            mouse.hovering = false;
+        });
+
+        /**
+         * Particle Class
+         * Handles individual particle physics and rendering.
+         */
+        class Particle {
+            constructor(x, y, color) {
+                // Current position
+                this.x = x;
+                this.y = y;
+                
+                // Base position (origin)
+                this.baseX = x;
+                this.baseY = y;
+                
+                // Velocity
+                this.vx = 0;
+                this.vy = 0;
+                
+                // Visual properties
+                this.color = color;
+                this.size = Math.random() * 2 + 0.5; // Particle size variation
+                
+                // Oscillation properties for idle animation
+                this.angle = Math.random() * Math.PI * 2; // Phase shift
+                this.oscillationSpeed = Math.random() * 0.02 + 0.01;
+                this.amplitude = Math.random() * 20 + 5;
+                
+                // Upward drift speed
+                this.driftSpeed = Math.random() * 0.5 + 0.2;
+
+                // Unique offset for organic movement
+                this.offset = Math.random() * 1000;
+            }
+
+            update(time) {
+                // Determine if mouse is close enough to interact
+                let dx = mouse.x - this.x;
+                let dy = mouse.y - this.y;
+                let distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (mouse.hovering && distance < mouse.radius * 2) {
+                    // --- MOUSE HOVER PHYSICS (ANTIGRAVITY HALO) ---
+
+                    // Force calculation based on distance
+                    let forceDirectionX = dx / distance;
+                    let forceDirectionY = dy / distance;
+                    
+                    // The minimum distance particles must maintain (magnetic levitation)
+                    const minDistance = 80;
+                    
+                    if (distance > minDistance) {
+                        // Attraction: If outside the min distance, pull towards the mouse
+                        // The pull gets stronger the closer it is, up to the min distance boundary
+                        let pullStrength = (mouse.radius * 2 - distance) / (mouse.radius * 2);
+                        this.vx += forceDirectionX * pullStrength * 0.5;
+                        this.vy += forceDirectionY * pullStrength * 0.5;
+                        
+                        // Swirl effect: Add a tangential force perpendicular to the direction of the mouse
+                        // This creates the vortex/halo effect
+                        this.vx += -forceDirectionY * pullStrength * 1.5;
+                        this.vy += forceDirectionX * pullStrength * 1.5;
+                    } else {
+                        // Repulsion: If inside the min distance, push away heavily to maintain the halo radius
+                        let pushStrength = (minDistance - distance) / minDistance;
+                        this.vx -= forceDirectionX * pushStrength * 2;
+                        this.vy -= forceDirectionY * pushStrength * 2;
+                        
+                        // Maintain intense swirl at the boundary
+                        this.vx += -forceDirectionY * pushStrength * 2;
+                        this.vy += forceDirectionX * pushStrength * 2;
+                    }
+
+                } else {
+                    // --- IDLE ANIMATION (ANTIGRAVITY STATE) ---
+                    
+                    // Continual slow upward drift
+                    this.baseY -= this.driftSpeed;
+                    
+                    // Wrap around to the bottom if it drifts off screen
+                    if (this.baseY < -50) {
+                        this.baseY = height + 50;
+                        this.baseX = Math.random() * width;
+                    }
+
+                    // Calculate target position based on origin + sine wave oscillation
+                    // time variable creates the continuous flowing motion
+                    let targetX = this.baseX + Math.sin(time * this.oscillationSpeed + this.angle) * this.amplitude;
+                    let targetY = this.baseY + Math.cos(time * this.oscillationSpeed * 0.8 + this.angle) * this.amplitude * 0.5;
+
+                    // Lerp (Linear Interpolation) to smoothly return to idle path
+                    // This creates a natural rubber-band effect when the mouse leaves
+                    let returnDx = targetX - this.x;
+                    let returnDy = targetY - this.y;
+                    
+                    this.vx += returnDx * 0.01; // Tension
+                    this.vy += returnDy * 0.01;
+                }
+
+                // Apply physics: Damping (friction) & Velocity
+                this.vx *= 0.92; // Friction helps settle the particles, preventing infinite bouncing
+                this.vy *= 0.92;
+                
+                this.x += this.vx;
+                this.y += this.vy;
+            }
+
+            draw(ctx) {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                
+                // Add a slight glow effect based on speed to simulate energy
+                let speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (speed > 2) {
+                    ctx.shadowBlur = Math.min(speed * 2, 15);
+                    ctx.shadowColor = this.color;
+                } else {
+                    ctx.shadowBlur = 0;
+                }
+                
+                ctx.fill();
+            }
+        }
+
+        /**
+         * Initialize the particle field mapping to fluid curves
+         */
+        function initParticles() {
+            particles = [];
+            let numParticles = (width * height) / 1000; // Density based on screen size
+            numParticles = Math.min(numParticles, 3000); // Cap for performance
+
+            for (let i = 0; i < numParticles; i++) {
+                // Distribute particles along mathematical curves to simulate fluid waves initially
+                let x = Math.random() * width;
+                let y = Math.random() * height;
+                
+                // Apply a wave bias to starting positions
+                // We use sine waves to group particles into flowing horizontal bands
+                let waveIntensity = Math.sin(x * 0.005) * 100 + Math.cos(x * 0.002) * 50;
+                y = y + waveIntensity;
+
+                // Keep bounded
+                y = (y + height) % height;
+
+                // Color selection based on vertical banding to create strata of color
+                let color;
+                let r = Math.random();
+                if (r < 0.1) {
+                    color = colors[3]; // Gold accents (rare)
+                } else if (r < 0.2) {
+                    color = colors[4]; // Peach accents (rare)
+                } else if (r < 0.5) {
+                    color = colors[2]; // Cyan highlights
+                } else if (r < 0.8) {
+                    color = colors[1]; // Cobalt body
+                } else {
+                    color = colors[0]; // Ultraviolet depths
+                }
+
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        /**
+         * Main Animation Loop
+         */
+        let time = 0;
+        function animate() {
+            // Semi-transparent black clear to create motion trails / high-gloss fluid feel
+            ctx.fillStyle = 'rgba(2, 0, 15, 0.2)'; 
+            ctx.fillRect(0, 0, width, height);
+
+            time++;
+
+            // Render all particles
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update(time);
+                particles[i].draw(ctx);
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Boot up
+        resize();
+        animate();
+
+    </script>
+</body>
+</html>
